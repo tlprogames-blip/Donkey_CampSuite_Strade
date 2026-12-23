@@ -11,7 +11,7 @@ File pronti per la spia del Quadro di Donkey CampSuite, rifatti ogni lunedì da 
 **Limiti.** I dati li inseriscono i volontari di OpenStreetMap: possono mancare postazioni, o essercene di tolte. Non sostituiscono i cartelli.
 
 ## Licenza
-I dati in `dati/` sono © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), licenza [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), ricavati dagli estratti di [Geofabrik](https://download.geofabrik.de/). Chi li usa deve citare la fonte e, se pubblica una versione modificata dei dati, usare la stessa licenza.
+I dati in `dati/` sono © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), licenza [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), ricavati dagli estratti di [Geofabrik](https://download.geofabrik.de/) o, di riserva, di [OpenStreetMap Francia](https://download.openstreetmap.fr/). Chi li usa deve citare la fonte e, se pubblica una versione modificata dei dati, usare la stessa licenza.
 
 ## Uso a mano
 `node tests/test.mjs` prova il programma, `node tools/prepara.mjs IT` rifà un solo paese (serve `osmium-tool`).

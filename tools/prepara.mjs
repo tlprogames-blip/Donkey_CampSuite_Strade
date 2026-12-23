@@ -1,12 +1,14 @@
 // Prepara i file con autovelox e tutor, un paese alla volta, dagli estratti di OpenStreetMap di Geofabrik.
-// Uso: node tools/prepara.mjs [IT FR …]   (senza niente: tutti i paesi). Serve osmium-tool.
+// Uso: node tools/prepara.mjs [IT FR …]   (senza niente: tutti i paesi; --lista: ne scrive le sigle). Serve osmium-tool.
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const BASE = 'https://download.geofabrik.de/europe/';
+// Riserva, se il primo non risponde o è lentissimo: stessi estratti, non per tutti i paesi, nomi con «_».
+const RISERVA = 'https://download.openstreetmap.fr/extracts/europe/';
 export const PAESI = {
   IT: 'italy', FR: 'france', ES: 'spain', PT: 'portugal', AT: 'austria', SI: 'slovenia', HR: 'croatia', BE: 'belgium', NL: 'netherlands',
   LU: 'luxembourg', GB: 'united-kingdom', IE: 'ireland-and-northern-ireland', DK: 'denmark', SE: 'sweden', NO: 'norway', FI: 'finland',
@@ -92,13 +94,24 @@ export function riquadro({ cam, tut }) {
 }
 
 // ---------- lavoro ----------
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (process.argv[2] === '--lista') console.log(Object.keys(PAESI).join(' '));
+else if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const DATI = fileURLToPath(new URL('../dati/', import.meta.url)), IND = DATI + 'indice.json';
   mkdirSync(DATI, { recursive: true });
   const ind = existsSync(IND) ? JSON.parse(readFileSync(IND, 'utf8')) : { v: 1, paesi: {} };
-  const curl = (url, f) => execFileSync('curl', ['-fsSL', '--retry', '10', '--retry-delay', '60', '--retry-all-errors', '-o', f, url]);
-  const tmp = mkdtempSync(join(tmpdir(), 'strade-')), pol = {};
-  for (const n of [...VIETATI, ...SOLO_ZONA]) { curl(BASE + n + '.poly', join(tmp, n)); pol[n] = leggiPoly(readFileSync(join(tmp, n), 'utf8')); if (!pol[n].length) throw new Error('confine vuoto: ' + n); }
+  // si lascia perdere se per 2 minuti arrivano meno di 200 KB al secondo
+  const curl = (url, f) => execFileSync('curl', ['-fsSL', '--retry', '2', '--retry-delay', '30', '--retry-all-errors', '--connect-timeout', '30', '--speed-limit', '200000', '--speed-time', '120', '-o', f, url], { stdio: ['ignore', 'ignore', 'inherit'] });
+  const estratto = (nome, f) => {
+    try { curl(BASE + nome + '-latest.osm.pbf', f); } catch (e) { console.error(nome + ': provo la riserva'); curl(RISERVA + nome.replaceAll('-', '_') + '-latest.osm.pbf', f); }
+  };
+  const tmp = mkdtempSync(join(tmpdir(), 'strade-')), pol = {}, conf = join(tmpdir(), 'strade-confini');
+  mkdirSync(conf, { recursive: true });   // i confini si scaricano una volta sola per giro
+  for (const n of [...VIETATI, ...SOLO_ZONA]) {
+    const f = join(conf, n);
+    if (!existsSync(f)) { curl(BASE + n + '.poly', f + '.tmp'); renameSync(f + '.tmp', f); }
+    pol[n] = leggiPoly(readFileSync(f, 'utf8'));
+    if (!pol[n].length) throw new Error('confine vuoto: ' + n);
+  }
   const vietato = p => VIETATI.some(n => dentro(pol[n], p.lat, p.lon)), zona = p => SOLO_ZONA.some(n => dentro(pol[n], p.lat, p.lon));
   const lista = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(PAESI);
   let male = 0;
@@ -106,7 +119,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const pbf = join(tmp, 'p.osm.pbf'), pic = join(tmp, 'f.osm.pbf');
     try {
       if (!PAESI[k]) throw new Error('paese sconosciuto');
-      curl(BASE + PAESI[k] + '-latest.osm.pbf', pbf);
+      estratto(PAESI[k], pbf);
       execFileSync('osmium', ['tags-filter', '-O', '-o', pic, pbf, 'n/highway=speed_camera', 'r/enforcement=maxspeed,average_speed'], { stdio: ['ignore', 'ignore', 'inherit'] });
       const o = prepara(leggiOpl(execFileSync('osmium', ['cat', pic, '-f', 'opl,add_metadata=false', '-o', '-'], { maxBuffer: 1 << 30 }).toString()), vietato, zona);
       const n = o.cam.length + o.tut.length, prima = ind.paesi[k] ? ind.paesi[k].cam + ind.paesi[k].tut : 0;
