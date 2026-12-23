@@ -99,8 +99,8 @@ else if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const DATI = fileURLToPath(new URL('../dati/', import.meta.url)), IND = DATI + 'indice.json';
   mkdirSync(DATI, { recursive: true });
   const ind = existsSync(IND) ? JSON.parse(readFileSync(IND, 'utf8')) : { v: 1, paesi: {} };
-  // si lascia perdere se per 2 minuti arrivano meno di 200 KB al secondo
-  const curl = (url, f) => execFileSync('curl', ['-fsSL', '--retry', '2', '--retry-delay', '30', '--retry-all-errors', '--connect-timeout', '30', '--speed-limit', '200000', '--speed-time', '120', '-o', f, url], { stdio: ['ignore', 'ignore', 'inherit'] });
+  // si lascia perdere se per un minuto e mezzo arrivano meno di 1 MB al secondo
+  const curl = (url, f) => execFileSync('curl', ['-fsSL', '--retry', '2', '--retry-delay', '30', '--retry-all-errors', '--connect-timeout', '30', '--speed-limit', '1000000', '--speed-time', '90', '-w', '%{url} %{http_code} %{size_download} byte in %{time_total} s\n', '-o', f, url], { stdio: ['ignore', 'inherit', 'inherit'] });
   const estratto = (nome, f) => {
     try { curl(BASE + nome + '-latest.osm.pbf', f); } catch (e) { console.error(nome + ': provo la riserva'); curl(RISERVA + nome.replaceAll('-', '_') + '-latest.osm.pbf', f); }
   };
@@ -120,7 +120,7 @@ else if (process.argv[1] === fileURLToPath(import.meta.url)) {
     try {
       if (!PAESI[k]) throw new Error('paese sconosciuto');
       estratto(PAESI[k], pbf);
-      execFileSync('osmium', ['tags-filter', '-O', '-o', pic, pbf, 'n/highway=speed_camera', 'r/enforcement=maxspeed,average_speed'], { stdio: ['ignore', 'ignore', 'inherit'] });
+      execFileSync('osmium', ['tags-filter', '-O', '-o', pic, pbf, 'n/highway=speed_camera', 'r/enforcement=maxspeed,average_speed'], { stdio: ['ignore', 'inherit', 'inherit'] });
       const o = prepara(leggiOpl(execFileSync('osmium', ['cat', pic, '-f', 'opl,add_metadata=false', '-o', '-'], { maxBuffer: 1 << 30 }).toString()), vietato, zona);
       const n = o.cam.length + o.tut.length, prima = ind.paesi[k] ? ind.paesi[k].cam + ind.paesi[k].tut : 0;
       if (n < prima * 0.6) throw new Error('voci crollate da ' + prima + ' a ' + n + ': resta il file di prima');

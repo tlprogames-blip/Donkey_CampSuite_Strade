@@ -12,22 +12,38 @@ concurrency:
   group: aggiorna
   cancel-in-progress: true
 jobs:
-  aggiorna:
+  prove:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    outputs:
+      paesi: ${{ steps.p.outputs.paesi }}
     steps:
       - uses: actions/checkout@v5
       - run: sudo apt-get update -q && sudo apt-get install -qy osmium-tool
       - run: node tests/test.mjs
-      - name: Scarica, prepara e salva un paese alla volta
+      - id: p
+        run: echo "paesi=[\"$(node tools/prepara.mjs --lista | sed 's/ /","/g')\"]" >> "$GITHUB_OUTPUT"
+  # Un paese alla volta: non si carica il server, e se uno non riesce gli altri si salvano lo stesso.
+  paese:
+    needs: prove
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        paese: ${{ fromJSON(needs.prove.outputs.paesi) }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - run: sudo apt-get update -q && sudo apt-get install -qy osmium-tool
+      - run: node tools/prepara.mjs ${{ matrix.paese }}
+      - name: Salva
         run: |
           git config user.name github-actions
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          male=''
-          for k in $(node tools/prepara.mjs --lista); do
-            date -u +%T
-            node tools/prepara.mjs "$k" || male="$male $k"
-            git add dati
-            git diff --cached --quiet || { git commit -qm "Dati $k del $(date -u +%F)"; git pull -q --rebase; git push -q; }
-          done
-          [ -z "$male" ] || { echo "Non aggiornati:$male"; exit 1; }   # i paesi riusciti sono già salvati
+          git add dati
+          git diff --cached --quiet && exit 0
+          git commit -qm "Dati ${{ matrix.paese }} del $(date -u +%F)"
+          git pull -q --rebase
+          git push
