@@ -6,8 +6,6 @@ jobs:
     timeout-minutes: 8
     steps:
       - run: |
-          for u in https://download.geofabrik.de/europe/germany.poly https://download.geofabrik.de/europe/italy-latest.osm.pbf https://download.openstreetmap.fr/polygons/europe/germany.poly https://download.openstreetmap.fr/extracts/europe/italy-latest.osm.pbf https://download.openstreetmap.fr/extracts/europe/france-latest.osm.pbf https://download.openstreetmap.fr/extracts/europe/united_kingdom-latest.osm.pbf https://overpass.private.coffee/api/status; do
-            curl -sSIL -m 30 -o /tmp/h -w "%{http_code} %{remote_ip} $u\n" "$u" || true; grep -i content-length /tmp/h || true
+          for u in https://download.geofabrik.de/europe/italy-latest.osm.pbf https://download.openstreetmap.fr/extracts/europe/italy-latest.osm.pbf; do
+            curl -sL -m 15 -o /dev/null -w "%{http_code} %{remote_ip} %{speed_download} %{size_download} $u\n" "$u" || true
           done
-          curl -sL -m 30 https://download.openstreetmap.fr/extracts/europe/ | grep -oE 'href="[^"?]+"' | tr '\n' ' '
-          echo; curl -sL -m 30 https://download.openstreetmap.fr/polygons/europe/ | grep -oE 'href="[^"?]+poly"' | tr '\n' ' '
