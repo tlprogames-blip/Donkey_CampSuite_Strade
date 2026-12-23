@@ -1,0 +1,36 @@
+name: Aggiorna i dati
+on:
+  schedule:
+    - cron: '17 2 * * 1'   # ogni lunedì alle 02:17 UTC
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['tools/**', 'tests/**', '.github/workflows/**']
+permissions:
+  contents: write
+concurrency:
+  group: aggiorna
+jobs:
+  aggiorna:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v5
+      - run: sudo apt-get update -q && sudo apt-get install -qy osmium-tool
+      - run: node tests/test.mjs
+      - name: Scarica e prepara
+        id: dati
+        run: node tools/prepara.mjs
+        continue-on-error: true   # i paesi riusciti si salvano comunque
+      - name: Salva
+        run: |
+          git config user.name github-actions
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add dati
+          git diff --cached --quiet && exit 0
+          git commit -qm "Dati del $(date -u +%F)"
+          git pull -q --rebase
+          git push
+      - name: Qualche paese non aggiornato
+        if: steps.dati.outcome == 'failure'
+        run: exit 1
