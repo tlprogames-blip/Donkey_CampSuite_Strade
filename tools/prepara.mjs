@@ -96,7 +96,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const DATI = fileURLToPath(new URL('../dati/', import.meta.url)), IND = DATI + 'indice.json';
   mkdirSync(DATI, { recursive: true });
   const ind = existsSync(IND) ? JSON.parse(readFileSync(IND, 'utf8')) : { v: 1, paesi: {} };
-  const curl = (url, f) => execFileSync('curl', ['-fsSL', '--retry', '4', '--retry-delay', '20', '--retry-all-errors', '-o', f, url]);
+  const curl = (url, f) => execFileSync('curl', ['-fsSL', '--retry', '10', '--retry-delay', '60', '--retry-all-errors', '-o', f, url]);
   const tmp = mkdtempSync(join(tmpdir(), 'strade-')), pol = {};
   for (const n of [...VIETATI, ...SOLO_ZONA]) { curl(BASE + n + '.poly', join(tmp, n)); pol[n] = leggiPoly(readFileSync(join(tmp, n), 'utf8')); if (!pol[n].length) throw new Error('confine vuoto: ' + n); }
   const vietato = p => VIETATI.some(n => dentro(pol[n], p.lat, p.lon)), zona = p => SOLO_ZONA.some(n => dentro(pol[n], p.lat, p.lon));
