@@ -8,6 +8,8 @@ File pronti per la spia del Quadro di Donkey CampSuite, rifatti ogni lunedì da 
 
 **Paesi esclusi.** Dove avvisare è vietato (Germania, Svizzera, Liechtenstein, Cipro, Macedonia del Nord) non si raccoglie niente, nemmeno le postazioni dei vicini a ridosso del confine. In Francia è indicata solo la zona.
 
+I confini usati per scartarli stanno in `confini/` (file di Geofabrik): per rinnovarli basta cancellarli.
+
 **Limiti.** I dati li inseriscono i volontari di OpenStreetMap: possono mancare postazioni, o essercene di tolte. Non sostituiscono i cartelli.
 
 ## Licenza

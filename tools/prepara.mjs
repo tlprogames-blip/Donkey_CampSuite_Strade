@@ -104,10 +104,10 @@ else if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const estratto = (nome, f) => {
     try { curl(BASE + nome + '-latest.osm.pbf', f); } catch (e) { console.error(nome + ': provo la riserva'); curl(RISERVA + nome.replaceAll('-', '_') + '-latest.osm.pbf', f); }
   };
-  const tmp = mkdtempSync(join(tmpdir(), 'strade-')), pol = {}, conf = join(tmpdir(), 'strade-confini');
-  mkdirSync(conf, { recursive: true });   // i confini si scaricano una volta sola per giro
+  const tmp = mkdtempSync(join(tmpdir(), 'strade-')), pol = {}, conf = fileURLToPath(new URL('../confini/', import.meta.url));
+  mkdirSync(conf, { recursive: true });   // i confini restano nella repo: cambiano di rado e così funziona anche il server di riserva
   for (const n of [...VIETATI, ...SOLO_ZONA]) {
-    const f = join(conf, n);
+    const f = conf + n + '.poly';
     if (!existsSync(f)) { curl(BASE + n + '.poly', f + '.tmp'); renameSync(f + '.tmp', f); }
     pol[n] = leggiPoly(readFileSync(f, 'utf8'));
     if (!pol[n].length) throw new Error('confine vuoto: ' + n);
