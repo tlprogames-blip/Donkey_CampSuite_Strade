@@ -9,6 +9,8 @@ File pronti per Donkey CampSuite (spia del Quadro e mappa delle aree di sosta), 
   Tipo `a` area di sosta, `p` parcheggio riservato ai camper. Costo 0 non si sa, 1 gratis, 2 a pagamento. Servizi, somma di: 1 acqua, 2 corrente, 4 scarico, 8 bagni.
   Per le aree di sosta ci sono anche i paesi esclusi qui sotto.
 
+Nel ramo [`posti`](../../tree/posti) c'è l'elenco di negozi e aziende per la ricerca del navigatore (`tools/posti.py`, licenze in `tools/POSTI.md`).
+
 **Paesi esclusi (solo autovelox).** Dove avvisare è vietato (Germania, Svizzera, Liechtenstein, Cipro, Macedonia del Nord) non si raccoglie niente, nemmeno le postazioni dei vicini a ridosso del confine. In Francia è indicata solo la zona.
 
 I confini usati per scartarli stanno in `confini/` (file di Geofabrik): per rinnovarli basta cancellarli.

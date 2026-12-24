@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['tools/**', 'tests/**', '.github/workflows/**']
+    paths: ['tools/prepara.mjs', 'tests/**', '.github/workflows/aggiorna.yml']
 permissions:
   contents: write
 concurrency:
