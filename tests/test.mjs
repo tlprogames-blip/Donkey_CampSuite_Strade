@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { dentro, leggiOpl, leggiPoly, prepara, riquadro, soste } from '../tools/prepara.mjs';
+import { dentro, leggiOpl, leggiPoly, prepara, riquadro, soste, telefono } from '../tools/prepara.mjs';
 let male = 0;
 const ok = (n, c) => { if (!c) male++; console.log((c ? 'OK   ' : 'FAIL ') + n); };
 const d = mkdtempSync(join(tmpdir(), 'prova-')), nodo = (id, lat, lon, t = '') => `<node id="${id}" version="1" lat="${lat}" lon="${lon}">${t}</node>`;
@@ -33,7 +33,7 @@ ok('riquadro del paese', JSON.stringify(riquadro(o)) === '[45,5,46,11]' && riqua
 const via = (id, n, t) => `<way id="${id}" version="1">${n.map(x => `<nd ref="${x}"/>`).join('')}${tag(t)}</way>`;
 writeFileSync(join(d, 's.osm'), '<osm version="0.6" generator="prova">' + [
   nodo(1, 45, 11, tag({ tourism: 'caravan_site', name: 'Area «Il Mulino», centro', fee: '5 EUR', 'capacity': '20', power_supply: 'yes', drinking_water: 'yes', toilets: 'no' })),
-  nodo(2, 45.0008, 11, tag({ amenity: 'sanitary_dump_station' })), nodo(3, 46, 11), nodo(4, 46, 11.0002), nodo(5, 46.0002, 11.0001), nodo(6, 46.0001, 11.0001, tag({ tourism: 'caravan_site' })),
+  nodo(2, 45.0008, 11, tag({ amenity: 'sanitary_dump_station' })), nodo(3, 46, 11), nodo(4, 46, 11.0002), nodo(5, 46.0002, 11.0001), nodo(6, 46.0001, 11.0001, tag({ tourism: 'caravan_site', phone: '+39 0583 317385; +39 333 1234567' })),
   nodo(7, 47, 11, tag({ amenity: 'parking', motorhome: 'designated', fee: 'no' })), nodo(8, 47.1, 11, tag({ amenity: 'parking', motorhome: 'yes' })), nodo(9, 47.2, 11, tag({ tourism: 'caravan_site', access: 'private' })),
   via(50, [3, 4, 5, 3], { tourism: 'caravan_site', name: 'Prato' })].join('') + '</osm>');
 execFileSync('osmium', ['tags-filter', '-O', '-o', join(d, 's.pbf'), join(d, 's.osm'), 'nwr/tourism=caravan_site', 'nwr/motorhome=designated', 'nwr/amenity=sanitary_dump_station'], { stdio: 'ignore' });
@@ -42,4 +42,6 @@ ok('aree di sosta: solo quelle giuste, senza doppioni', q.length === 3 && !!S.n1
 ok('nome, posti, a pagamento, servizi (con lo scarico lì vicino)', JSON.stringify(S.n1) === JSON.stringify(['n1', 45, 11, 'a', 'Area «Il Mulino», centro', 20, 2, 7]));
 ok('area disegnata: vale il centro', S.w50[4] === 'Prato' && Math.abs(S.w50[1] - 46.00007) < 1e-4 && Math.abs(S.w50[2] - 11.0001) < 1e-4);
 ok('parcheggio riservato ai camper, gratis', S.n7[3] === 'p' && S.n7[6] === 1);
+ok('telefono: preso anche dal doppione, assente dove non c’è', S.w50[8] === '+390583317385' && S.n1.length === 8);
+ok('telefono: forme strane', telefono({ phone: '0039 (0)583/1' }) === '' && telefono({ 'contact:phone': '0039 0583 317385' }) === '+390583317385' && telefono({ phone: 'chiedere al bar', mobile: '333-1234567' }) === '3331234567' && telefono({}) === '');
 process.exit(male ? 1 : 0);

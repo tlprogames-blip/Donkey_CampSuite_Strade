@@ -5,7 +5,7 @@ File pronti per Donkey CampSuite (spia del Quadro e mappa delle aree di sosta), 
 - `dati/indice.json`: i paesi, con data, numero di voci e riquadro geografico.
 - `dati/IT.json` e gli altri: `cam` = `[id, lat, lon, limite, [versi], zona]`, `tut` = `[id, lat e lon di inizio, lat e lon di fine, limite, zona]`.
   Limite in km/h, 0 se non si conosce. `zona` 1: si può indicare solo una zona, non il punto.
-- `dati/soste.json` e `dati/soste/IT.json` e gli altri: aree di sosta per camper, `s` = `[id, lat, lon, tipo, nome, posti, costo, servizi]`.
+- `dati/soste.json` e `dati/soste/IT.json` e gli altri: aree di sosta per camper, `s` = `[id, lat, lon, tipo, nome, posti, costo, servizi, telefono]` (il telefono solo se c'è).
   Tipo `a` area di sosta, `p` parcheggio riservato ai camper. Costo 0 non si sa, 1 gratis, 2 a pagamento. Servizi, somma di: 1 acqua, 2 corrente, 4 scarico, 8 bagni.
   Per le aree di sosta ci sono anche i paesi esclusi qui sotto.
 

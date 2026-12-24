@@ -92,7 +92,15 @@ export function prepara({ nodi, rel }, vietato = () => false, zona = () => false
   return { cam: [...cam.values()].sort((x, y) => x[0] - y[0]), tut: tut.sort((x, y) => x[0] - y[0]) };
 }
 // Aree di sosta per camper: tourism=caravan_site e i parcheggi riservati ai camper (motorhome=designated); non quelle private.
-// → [[id, lat, lon, tipo, nome, posti, costo, servizi]]: tipo a = area di sosta, p = parcheggio; posti 0 = non si sa; costo 0 = non si sa,
+// Il primo numero di telefono scritto bene («+39 0583 317385; +39 …» → «+390583317385»); '' se non c'è.
+export function telefono(t) {
+  for (const k of ['phone', 'contact:phone', 'mobile', 'contact:mobile', 'phone:mobile']) for (const x of String(t[k] || '').split(/[;,\/]| or | o /)) {
+    const n = x.replace(/\(0\)/g, '').replace(/[^\d+]/g, '').replace(/^00/, '+');
+    if (/^\+?\d{6,15}$/.test(n)) return n;
+  }
+  return '';
+}
+// → [[id, lat, lon, tipo, nome, posti, costo, servizi, telefono (solo se c'è)]]: tipo a = area di sosta, p = parcheggio; posti 0 = non si sa; costo 0 = non si sa,
 // 1 gratis, 2 a pagamento; servizi, somma di 1 acqua, 2 corrente, 4 scarico, 8 bagni.
 export function soste({ nodi, vie, rel }) {
   const centro = ids => {
@@ -112,14 +120,15 @@ export function soste({ nodi, vie, rel }) {
     const scarico = si(t.sanitary_dump_station) || si(t['sanitary_dump_station:chemical_toilet']) || scarichi.some(s => Math.abs(s.lat - p.lat) < 0.002 && dist(s, p) < 150);
     const posti = [t['capacity:motorhome'], t.capacity, t['capacity:caravan']].map(x => parseInt(x, 10)).find(x => x > 0 && x < 2000) || 0;
     out.push([id, cifre(p.lat), cifre(p.lon), area ? 'a' : 'p', String(t.name || '').slice(0, 70), posti, t.fee === 'no' ? 1 : si(t.fee) ? 2 : 0,
-      (si(t.water_point) || si(t.drinking_water) ? 1 : 0) + (si(t.power_supply) ? 2 : 0) + (scarico ? 4 : 0) + (si(t.toilets) ? 8 : 0)]);
+      (si(t.water_point) || si(t.drinking_water) ? 1 : 0) + (si(t.power_supply) ? 2 : 0) + (scarico ? 4 : 0) + (si(t.toilets) ? 8 : 0), ...(telefono(t) ? [telefono(t)] : [])]);
   }
   // la stessa area segnata due volte (punto e perimetro): resta quella con più notizie
   const val = x => (x[4] ? 4 : 0) + (x[5] ? 2 : 0) + (x[6] ? 1 : 0) + (x[7] ? 1 : 0), ord = out.sort((a, b) => val(b) - val(a) || (a[0] < b[0] ? -1 : 1)), tieni = [], celle = new Map();
   const cella = (la, lo) => Math.floor(la * 200) + '/' + Math.floor(lo * 200);
   for (const x of ord) {
     const vicini = [-1, 0, 1].flatMap(i => [-1, 0, 1].flatMap(j => celle.get(cella(x[1] + i / 200, x[2] + j / 200)) || []));
-    if (vicini.some(y => dist({ lat: x[1], lon: x[2] }, { lat: y[1], lon: y[2] }) < 60)) continue;
+    const gia = vicini.find(y => dist({ lat: x[1], lon: x[2] }, { lat: y[1], lon: y[2] }) < 60);
+    if (gia) { if (x[8] && !gia[8]) gia[8] = x[8]; continue; }
     tieni.push(x);
     const c = cella(x[1], x[2]); if (!celle.has(c)) celle.set(c, []); celle.get(c).push(x);
   }
